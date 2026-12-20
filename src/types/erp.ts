@@ -1084,6 +1084,30 @@ export interface PosConfigItem {
   updatedAt?: unknown;
 }
 
+export type AiRecordType = 'agent' | 'skill' | 'tool' | 'prompt';
+
+export interface AiRecord {
+  id: string;
+  recordType: AiRecordType;
+  title: string;
+  description: string;
+  avatarKey: string;
+  modelName: string;
+  toolType: string;
+  usageType: string;
+  availableInMcp: boolean;
+  readonlyTool: boolean;
+  useInAi: boolean;
+  agentName: string;
+  taskLabel: string;
+  systemPrompt: string;
+  skills: string[];
+  scope: 'company';
+  ownerId: string;
+  createdAt?: unknown;
+  updatedAt?: unknown;
+}
+
 export interface AppModuleTile {
   id: string;
   label: string;

@@ -19,8 +19,8 @@ export const ODOO_APP_TILES: AppModuleTile[] = [
 
   // Row 3
   { id: 'pos', label: 'POS', implemented: true, category: 'core', description: 'Điểm bán lẻ & F&B tại quầy, quản lý phiên, thanh toán, màn hình bếp KDS và báo cáo phân tích.', iconKey: 'pos' },
-  { id: 'ai', label: 'AI', implemented: false, category: 'productivity', description: 'Trợ lý phân tích dữ liệu và gợi ý tự động hóa quy trình.', iconKey: 'ai' },
-  { id: 'kitchen', label: 'Màn hình nhà bếp', implemented: false, category: 'operations', description: 'Màn hình điều phối đơn chế biến theo thời gian thực.', iconKey: 'kitchen' },
+  { id: 'ai', label: 'AI', implemented: true, category: 'productivity', description: 'Quản trị Tư vấn viên AI, Skills, Tools, Default Prompts và trò chuyện trực tiếp với AI.', iconKey: 'ai' },
+  { id: 'kitchen', label: 'Màn hình nhà bếp', implemented: true, category: 'operations', description: 'Màn hình điều phối đơn chế biến KDS theo thời gian thực, đồng bộ trực tiếp với POS.', iconKey: 'kitchen' },
   { id: 'accounting', label: 'Kế toán', implemented: true, requiredPerm: 'accountingView', category: 'finance', description: 'Hóa đơn bán/mua, bút toán nhật ký kép, công nợ và thanh toán.', iconKey: 'accounting' },
   { id: 'equity', label: 'Vốn chủ sở hữu', implemented: false, category: 'finance', description: 'Theo dõi cổ phần, vốn góp và phân phối lợi nhuận.', iconKey: 'equity' },
   { id: 'documents_db', label: 'Cơ sở dữ liệu', implemented: false, category: 'system', description: 'Quản trị cấu trúc bảng dữ liệu và kết nối đồng bộ.', iconKey: 'documents_db' },

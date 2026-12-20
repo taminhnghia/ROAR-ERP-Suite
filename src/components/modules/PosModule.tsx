@@ -5,10 +5,12 @@ import {
   ChefHat,
   Columns3,
   CreditCard,
+  Filter,
   FolderOpen,
   LayoutGrid,
   List,
   MonitorPlay,
+  MoreVertical,
   Play,
   Plus,
   Receipt,
@@ -59,6 +61,7 @@ import {
   savePosSettings,
 } from './pos/posDefaults';
 import { PosTerminalModal } from './pos/PosTerminalModal';
+import { KitchenDisplayBoard } from './pos/KitchenDisplayBoard';
 
 interface PosModuleProps {
   activeTab: string;
@@ -125,6 +128,8 @@ export const PosModule: React.FC<PosModuleProps> = ({
   const [groupPaymentsByMethod, setGroupPaymentsByMethod] = useState(true);
   const [posProductFilter, setPosProductFilter] = useState(true);
   const [customerInvoiceFilter, setCustomerInvoiceFilter] = useState(true);
+  const [prepRestaurantFilter, setPrepRestaurantFilter] = useState(true);
+  const [kdsOverlayDisplayId, setKdsOverlayDisplayId] = useState<string | null>(null);
   const [settings, setSettings] = useState<PosGeneralSettings>(() => loadPosSettings());
   const [busy, setBusy] = useState(false);
   const [feedback, setFeedback] = useState<string | null>(null);
@@ -1303,97 +1308,408 @@ export const PosModule: React.FC<PosModuleProps> = ({
         </>
       )}
 
-      {/* ==================== PREPARATION DISPLAY / KDS (Screenshot 8) ==================== */}
-      {activeTab === 'prep_displays' && (
-        <>
-          {renderControlBar('Hiển thị chuẩn bị', {
-            onNew: () => openConfigModal('prep_display'),
-            newLabel: 'Mới',
-            viewButtons: ['kanban', 'list'],
-          })}
-          <div className="p-5 flex-1 overflow-auto space-y-5">
-            {orders.length === 0 && filterConfigsByType(configs, 'prep_display').length === 0 ? (
-              <div className="h-96 flex flex-col items-center justify-center text-center bg-white rounded-xl border border-slate-200 p-8">
-                <div className="w-16 h-16 rounded-2xl bg-[#714B67]/10 text-[#714B67] flex items-center justify-center mb-3">
-                  <MonitorPlay size={30} />
-                </div>
-                <div className="text-base font-bold text-slate-800">
-                  Bạn cần một giao diện màn hình cảm ứng để quản lý đơn hàng?
-                </div>
-                <p className="text-sm text-slate-500 mt-1 max-w-md">
-                  Các sản phẩm và danh mục khác nhau được gửi đến các máy tính bảng và màn hình khác nhau.
-                </p>
+      {/* ==================== PREPARATION DISPLAY / KDS (action-614) ==================== */}
+      {activeTab === 'prep_displays' && (() => {
+        const allDisplays = filterConfigsByType(configs, 'prep_display');
+        const q = search.trim().toLowerCase();
+        const filteredDisplays = allDisplays.filter((d) => {
+          if (prepRestaurantFilter && !d.flagValue) return false;
+          if (!q) return true;
+          return `${d.name} ${d.secondaryValue} ${d.linkedPos} ${d.notes}`.toLowerCase().includes(q);
+        });
+        const filteredRegisters = (
+          prepRestaurantFilter
+            ? registers.filter(
+                (r) =>
+                  r.shopType === 'restaurant' ||
+                  r.shopType === 'bar' ||
+                  r.shopType === 'bakery' ||
+                  r.hasKitchenDisplay
+              )
+            : registers
+        ).filter((r) => (!q ? true : `${r.name} ${r.shopType} ${r.description}`.toLowerCase().includes(q)));
+
+        const getCounts = (disp: PosConfigItem | null, regName?: string) => {
+          const cats =
+            disp && disp.secondaryValue.trim() && !['tất cả', 'all'].includes(disp.secondaryValue.trim().toLowerCase())
+              ? disp.secondaryValue
+                  .toLowerCase()
+                  .split(',')
+                  .map((s) => s.trim())
+                  .filter(Boolean)
+              : [];
+          const list = orders.filter((o) => {
+            if (o.status === 'cancelled') return false;
+            if (regName && o.registerName !== regName) return false;
+            if (disp?.linkedPos && disp.linkedPos !== 'Tất cả POS' && o.registerName !== disp.linkedPos) return false;
+            if (cats.length > 0) {
+              return o.items.some((it) =>
+                cats.some((c) => (it.category || '').toLowerCase().includes(c) || it.productName.toLowerCase().includes(c))
+              );
+            }
+            return true;
+          });
+          return {
+            waiting: list.filter((o) => o.prepStatus === 'waiting').length,
+            preparing: list.filter((o) => o.prepStatus === 'preparing').length,
+            ready: list.filter((o) => o.prepStatus === 'ready').length,
+          };
+        };
+
+        return (
+          <>
+            <div className="bg-white border-b border-slate-200 px-5 py-2.5 flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-center gap-3">
                 {canCreate && (
                   <button
                     onClick={() => openConfigModal('prep_display')}
-                    className="mt-4 px-4 py-2 rounded-lg bg-[#714B67] text-white text-xs font-medium"
+                    className="px-3.5 py-1.5 rounded-md bg-[#714B67] text-white text-xs font-semibold hover:opacity-95"
                   >
-                    + Tạo màn hình bếp
+                    Mới
                   </button>
                 )}
+                <div className="flex items-center gap-1.5 text-sm font-semibold text-slate-800">
+                  <span>Hiển thị chuẩn bị</span>
+                  <MoreVertical size={15} className="text-slate-400" />
+                </div>
               </div>
-            ) : (
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-                {(['waiting', 'preparing', 'ready', 'served'] as const).map((stage) => {
-                  const stageOrders = orders.filter(
-                    (o) => o.status !== 'cancelled' && o.prepStatus === stage
-                  );
-                  const meta = POS_PREP_STATUS_META[stage];
-                  return (
-                    <div key={stage} className="bg-white rounded-xl border border-slate-200 flex flex-col min-h-[320px]">
-                      <div
-                        className="px-4 py-2.5 border-b border-slate-200 flex items-center justify-between"
-                        style={{ borderTopWidth: 3, borderTopColor: meta.color, borderTopLeftRadius: 12, borderTopRightRadius: 12 }}
+
+              <div className="flex items-center border border-slate-300 rounded-lg bg-white px-2.5 py-1.5 gap-2 flex-1 max-w-lg">
+                <Search size={14} className="text-slate-400 shrink-0" />
+                {prepRestaurantFilter && (
+                  <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded bg-[#714B67]/15 text-[#714B67] text-[11px] font-medium shrink-0">
+                    <Filter size={11} />
+                    Là một nhà hàng/quầy bar
+                    <button
+                      type="button"
+                      onClick={() => setPrepRestaurantFilter(false)}
+                      className="hover:text-rose-600"
+                    >
+                      <X size={11} />
+                    </button>
+                  </span>
+                )}
+                <input
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  placeholder="Tìm kiếm..."
+                  className="text-xs outline-none flex-1 min-w-0 bg-transparent text-slate-700"
+                />
+              </div>
+
+              <div className="flex items-center gap-2">
+                {!prepRestaurantFilter && (
+                  <button
+                    onClick={() => setPrepRestaurantFilter(true)}
+                    className="px-2.5 py-1.5 rounded-md border border-slate-200 bg-white text-xs text-slate-600 hover:bg-slate-50 flex items-center gap-1"
+                  >
+                    <Filter size={12} />
+                    Nhà hàng/quầy bar
+                  </button>
+                )}
+                <button
+                  onClick={() => onNavigateModule('kitchen', 'board')}
+                  className="px-3 py-1.5 rounded-md bg-[#00A09D] text-white text-xs font-medium hover:opacity-95 flex items-center gap-1.5"
+                >
+                  <ChefHat size={14} />
+                  Ứng dụng Bếp
+                </button>
+                <div className="inline-flex rounded-md border border-slate-300 overflow-hidden bg-white">
+                  <button
+                    onClick={() => setViewMode('kanban')}
+                    className={`p-1.5 ${viewMode === 'kanban' ? 'bg-slate-100 text-[#714B67]' : 'text-slate-500'}`}
+                    title="Dạng thẻ"
+                  >
+                    <Columns3 size={15} />
+                  </button>
+                  <button
+                    onClick={() => setViewMode('list')}
+                    className={`p-1.5 border-l border-slate-200 ${
+                      viewMode === 'list' ? 'bg-slate-100 text-[#714B67]' : 'text-slate-500'
+                    }`}
+                    title="Dạng danh sách"
+                  >
+                    <List size={15} />
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <div className="p-5 flex-1 overflow-auto space-y-5">
+              {filteredDisplays.length === 0 && filteredRegisters.length === 0 ? (
+                <div className="h-[420px] flex flex-col items-center justify-center text-center">
+                  <div className="w-20 h-20 rounded-2xl bg-slate-200/60 text-slate-400 flex items-center justify-center mb-4">
+                    <FolderOpen size={42} strokeWidth={1.5} />
+                  </div>
+                  <div className="text-base font-bold text-slate-800">Không có dữ liệu để hiển thị</div>
+                  <p className="text-xs text-slate-500 mt-1.5 max-w-sm">
+                    Try to add some records, or make sure that there is no active filter in the search bar.
+                  </p>
+                  <div className="mt-5 flex items-center gap-2.5 flex-wrap justify-center">
+                    {canCreate && (
+                      <button
+                        onClick={() => openConfigModal('prep_display')}
+                        className="px-4 py-2 rounded-lg bg-[#714B67] text-white text-xs font-semibold hover:opacity-95"
                       >
-                        <span className="text-sm font-semibold text-slate-800 flex items-center gap-1.5">
-                          <ChefHat size={15} style={{ color: meta.color }} />
-                          {meta.label}
-                        </span>
-                        <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-700">
-                          {stageOrders.length}
-                        </span>
+                        + Tạo màn hình bếp
+                      </button>
+                    )}
+                    <button
+                      onClick={() => setKdsOverlayDisplayId('all')}
+                      className="px-4 py-2 rounded-lg border border-slate-300 bg-white text-slate-700 text-xs font-medium hover:bg-slate-50 flex items-center gap-1.5"
+                    >
+                      <MonitorPlay size={14} />
+                      Mở bảng điều phối KDS
+                    </button>
+                  </div>
+                </div>
+              ) : viewMode === 'kanban' ? (
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                  {filteredDisplays.map((disp) => {
+                    const counts = getCounts(disp);
+                    return (
+                      <div
+                        key={disp.id}
+                        className="bg-white rounded-xl border border-slate-200 p-4 flex flex-col gap-3 shadow-sm hover:shadow-md transition"
+                        style={{ borderTopWidth: 4, borderTopColor: disp.color || '#714B67' }}
+                      >
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="min-w-0">
+                            <div className="text-sm font-bold text-slate-800 truncate">{disp.name}</div>
+                            <div className="text-xs text-slate-500 truncate mt-0.5">
+                              {disp.linkedPos || 'Tất cả POS'} · {disp.secondaryValue || 'Tất cả danh mục'}
+                            </div>
+                          </div>
+                          <span className="px-2 py-0.5 rounded bg-slate-100 text-slate-600 text-[10px] font-semibold shrink-0">
+                            {disp.flagValue ? 'Nhà hàng / Bar' : 'POS'}
+                          </span>
+                        </div>
+                        <div className="grid grid-cols-3 gap-2 text-center">
+                          <div className="rounded-lg bg-amber-50 border border-amber-100 py-2">
+                            <div className="text-lg font-bold text-amber-600 tabular-nums">{counts.waiting}</div>
+                            <div className="text-[10px] text-amber-700 font-medium">Chờ</div>
+                          </div>
+                          <div className="rounded-lg bg-sky-50 border border-sky-100 py-2">
+                            <div className="text-lg font-bold text-sky-600 tabular-nums">{counts.preparing}</div>
+                            <div className="text-[10px] text-sky-700 font-medium">Đang làm</div>
+                          </div>
+                          <div className="rounded-lg bg-emerald-50 border border-emerald-100 py-2">
+                            <div className="text-lg font-bold text-emerald-600 tabular-nums">{counts.ready}</div>
+                            <div className="text-[10px] text-emerald-700 font-medium">Sẵn sàng</div>
+                          </div>
+                        </div>
+                        <div className="flex items-center gap-2 pt-1 border-t border-slate-100">
+                          <button
+                            onClick={() => setKdsOverlayDisplayId(disp.id)}
+                            className="flex-1 py-1.5 rounded-lg bg-[#00A09D] text-white text-xs font-semibold hover:opacity-95 flex items-center justify-center gap-1.5"
+                          >
+                            <Play size={13} />
+                            Mở màn hình bếp
+                          </button>
+                          {canDelete && (
+                            <button
+                              onClick={async () => {
+                                try {
+                                  await deleteDoc(doc(db, 'posConfigs', disp.id));
+                                  showToast(`Đã xóa màn hình "${disp.name}".`);
+                                } catch (err) {
+                                  handleFirestoreError(err, OperationType.DELETE, `posConfigs/${disp.id}`);
+                                }
+                              }}
+                              className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50"
+                            >
+                              <Trash2 size={14} />
+                            </button>
+                          )}
+                        </div>
                       </div>
-                      <div className="p-3 space-y-2.5 flex-1">
-                        {stageOrders.length === 0 ? (
-                          <div className="text-xs text-slate-400 text-center py-8">Không có đơn</div>
-                        ) : (
-                          stageOrders.map((o) => (
-                            <div key={o.id} className="rounded-lg border border-slate-200 p-3 bg-slate-50/60 space-y-2">
-                              <div className="flex items-center justify-between">
-                                <span className="text-xs font-bold text-slate-800">{o.orderNumber}</span>
-                                <span className="text-[11px] font-medium text-[#714B67]">
-                                  {o.tableName || o.presetLabel}
-                                </span>
-                              </div>
-                              <div className="space-y-0.5 text-xs text-slate-700">
-                                {o.items.map((it, idx) => (
-                                  <div key={idx} className="flex justify-between gap-2">
-                                    <span>
-                                      {it.qty}× {it.productName}
+                    );
+                  })}
+
+                  {filteredRegisters.map((reg) => {
+                    const counts = getCounts(null, reg.name);
+                    return (
+                      <div
+                        key={`pos-kds-${reg.id}`}
+                        className="bg-white rounded-xl border border-slate-200 p-4 flex flex-col gap-3 shadow-sm hover:shadow-md transition"
+                        style={{ borderTopWidth: 4, borderTopColor: '#00A09D' }}
+                      >
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="min-w-0">
+                            <div className="text-sm font-bold text-slate-800 truncate flex items-center gap-1.5">
+                              <ChefHat size={15} className="text-[#00A09D]" />
+                              {reg.name}
+                            </div>
+                            <div className="text-xs text-slate-500 mt-0.5 truncate">Điểm bán liên kết KDS</div>
+                          </div>
+                          <span className="px-2 py-0.5 rounded bg-teal-50 text-[#00A09D] text-[10px] font-semibold shrink-0">
+                            Nhà hàng / Bar
+                          </span>
+                        </div>
+                        <div className="grid grid-cols-3 gap-2 text-center">
+                          <div className="rounded-lg bg-amber-50 border border-amber-100 py-2">
+                            <div className="text-lg font-bold text-amber-600 tabular-nums">{counts.waiting}</div>
+                            <div className="text-[10px] text-amber-700 font-medium">Chờ</div>
+                          </div>
+                          <div className="rounded-lg bg-sky-50 border border-sky-100 py-2">
+                            <div className="text-lg font-bold text-sky-600 tabular-nums">{counts.preparing}</div>
+                            <div className="text-[10px] text-sky-700 font-medium">Đang làm</div>
+                          </div>
+                          <div className="rounded-lg bg-emerald-50 border border-emerald-100 py-2">
+                            <div className="text-lg font-bold text-emerald-600 tabular-nums">{counts.ready}</div>
+                            <div className="text-[10px] text-emerald-700 font-medium">Sẵn sàng</div>
+                          </div>
+                        </div>
+                        <button
+                          onClick={() => setKdsOverlayDisplayId('all')}
+                          className="w-full py-1.5 rounded-lg bg-[#714B67] text-white text-xs font-semibold hover:opacity-95 flex items-center justify-center gap-1.5"
+                        >
+                          <MonitorPlay size={13} />
+                          Mở màn hình bếp (KDS)
+                        </button>
+                      </div>
+                    );
+                  })}
+                </div>
+              ) : (
+                <div className="bg-white rounded-xl border border-slate-200 overflow-hidden">
+                  <table className="w-full text-xs">
+                    <thead className="bg-slate-50 border-b border-slate-200 text-slate-600">
+                      <tr>
+                        <th className="py-2.5 px-4 text-left font-semibold">Tên màn hình / POS</th>
+                        <th className="py-2.5 px-4 text-left font-semibold">Loại</th>
+                        <th className="py-2.5 px-4 text-left font-semibold">Danh mục theo dõi</th>
+                        <th className="py-2.5 px-4 text-center font-semibold">Chờ</th>
+                        <th className="py-2.5 px-4 text-center font-semibold">Đang làm</th>
+                        <th className="py-2.5 px-4 text-center font-semibold">Sẵn sàng</th>
+                        <th className="py-2.5 px-4 text-right font-semibold">Mở KDS</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {filteredDisplays.map((disp) => {
+                        const counts = getCounts(disp);
+                        return (
+                          <tr key={disp.id} className="border-b border-slate-100 hover:bg-slate-50">
+                            <td className="py-2.5 px-4 font-semibold text-slate-800">{disp.name}</td>
+                            <td className="py-2.5 px-4 text-slate-600">{disp.flagValue ? 'Nhà hàng / Bar' : 'POS'}</td>
+                            <td className="py-2.5 px-4 text-slate-600">{disp.secondaryValue || 'Tất cả'}</td>
+                            <td className="py-2.5 px-4 text-center font-bold text-amber-600 tabular-nums">{counts.waiting}</td>
+                            <td className="py-2.5 px-4 text-center font-bold text-sky-600 tabular-nums">{counts.preparing}</td>
+                            <td className="py-2.5 px-4 text-center font-bold text-emerald-600 tabular-nums">{counts.ready}</td>
+                            <td className="py-2.5 px-4 text-right">
+                              <button
+                                onClick={() => setKdsOverlayDisplayId(disp.id)}
+                                className="px-2.5 py-1 rounded bg-[#00A09D] text-white font-medium"
+                              >
+                                Mở KDS
+                              </button>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                      {filteredRegisters.map((reg) => {
+                        const counts = getCounts(null, reg.name);
+                        return (
+                          <tr key={`pos-kds-row-${reg.id}`} className="border-b border-slate-100 hover:bg-slate-50">
+                            <td className="py-2.5 px-4 font-semibold text-slate-800">{reg.name}</td>
+                            <td className="py-2.5 px-4 text-[#00A09D] font-medium">POS F&amp;B</td>
+                            <td className="py-2.5 px-4 text-slate-600">Tất cả món</td>
+                            <td className="py-2.5 px-4 text-center font-bold text-amber-600 tabular-nums">{counts.waiting}</td>
+                            <td className="py-2.5 px-4 text-center font-bold text-sky-600 tabular-nums">{counts.preparing}</td>
+                            <td className="py-2.5 px-4 text-center font-bold text-emerald-600 tabular-nums">{counts.ready}</td>
+                            <td className="py-2.5 px-4 text-right">
+                              <button
+                                onClick={() => setKdsOverlayDisplayId('all')}
+                                className="px-2.5 py-1 rounded bg-[#714B67] text-white font-medium"
+                              >
+                                Mở KDS
+                              </button>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+
+              {/* Live Stage Summary Board */}
+              {orders.filter((o) => o.status !== 'cancelled' && o.prepStatus !== 'served').length > 0 && (
+                <div className="pt-2">
+                  <div className="flex items-center justify-between mb-3">
+                    <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500">
+                      Đơn đang chờ chế biến trực tiếp ({orders.filter((o) => o.status !== 'cancelled' && o.prepStatus !== 'served').length})
+                    </h3>
+                    <button
+                      onClick={() => setKdsOverlayDisplayId('all')}
+                      className="text-xs font-semibold text-[#00A09D] hover:underline"
+                    >
+                      Mở toàn màn hình KDS →
+                    </button>
+                  </div>
+                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                    {(['waiting', 'preparing', 'ready', 'served'] as const).map((stage) => {
+                      const stageOrders = orders.filter(
+                        (o) => o.status !== 'cancelled' && o.prepStatus === stage
+                      );
+                      const meta = POS_PREP_STATUS_META[stage];
+                      return (
+                        <div key={stage} className="bg-white rounded-xl border border-slate-200 flex flex-col min-h-[220px]">
+                          <div
+                            className="px-4 py-2.5 border-b border-slate-200 flex items-center justify-between"
+                            style={{ borderTopWidth: 3, borderTopColor: meta.color, borderTopLeftRadius: 12, borderTopRightRadius: 12 }}
+                          >
+                            <span className="text-sm font-semibold text-slate-800 flex items-center gap-1.5">
+                              <ChefHat size={15} style={{ color: meta.color }} />
+                              {meta.label}
+                            </span>
+                            <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-700">
+                              {stageOrders.length}
+                            </span>
+                          </div>
+                          <div className="p-3 space-y-2.5 flex-1">
+                            {stageOrders.length === 0 ? (
+                              <div className="text-xs text-slate-400 text-center py-6">Không có đơn</div>
+                            ) : (
+                              stageOrders.map((o) => (
+                                <div key={o.id} className="rounded-lg border border-slate-200 p-3 bg-slate-50/60 space-y-2">
+                                  <div className="flex items-center justify-between">
+                                    <span className="text-xs font-bold text-slate-800">{o.orderNumber}</span>
+                                    <span className="text-[11px] font-medium text-[#714B67]">
+                                      {o.tableName || o.presetLabel}
                                     </span>
                                   </div>
-                                ))}
-                              </div>
-                              {meta.next && canEdit && (
-                                <button
-                                  onClick={() => handleAdvancePrep(o)}
-                                  className="w-full py-1.5 rounded-lg bg-[#00A09D] text-white text-xs font-medium hover:opacity-95"
-                                >
-                                  Chuyển → {POS_PREP_STATUS_META[meta.next].label}
-                                </button>
-                              )}
-                            </div>
-                          ))
-                        )}
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            )}
-          </div>
-        </>
-      )}
+                                  <div className="space-y-0.5 text-xs text-slate-700">
+                                    {o.items.map((it, idx) => (
+                                      <div key={idx} className="flex justify-between gap-2">
+                                        <span>
+                                          {it.qty}× {it.productName}
+                                        </span>
+                                      </div>
+                                    ))}
+                                  </div>
+                                  {meta.next && canEdit && (
+                                    <button
+                                      onClick={() => handleAdvancePrep(o)}
+                                      className="w-full py-1.5 rounded-lg bg-[#00A09D] text-white text-xs font-medium hover:opacity-95"
+                                    >
+                                      Chuyển → {POS_PREP_STATUS_META[meta.next].label}
+                                    </button>
+                                  )}
+                                </div>
+                              ))
+                            )}
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+            </div>
+          </>
+        );
+      })()}
 
       {/* ==================== CUSTOMERS (Screenshot 9) ==================== */}
       {activeTab === 'customers' && (
@@ -1919,6 +2235,20 @@ export const PosModule: React.FC<PosModuleProps> = ({
           settings={settings}
           onClose={() => setTerminalState(null)}
           onOrderSaved={(msg) => showToast(msg)}
+        />
+      )}
+
+      {/* ==================== FULLSCREEN KDS OVERLAY ==================== */}
+      {kdsOverlayDisplayId !== null && (
+        <KitchenDisplayBoard
+          orders={orders}
+          prepDisplays={filterConfigsByType(configs, 'prep_display')}
+          prepStages={filterConfigsByType(configs, 'prep_stage')}
+          initialDisplayId={kdsOverlayDisplayId}
+          canEdit={canEdit}
+          fullscreenOverlay
+          onClose={() => setKdsOverlayDisplayId(null)}
+          onNotify={(msg) => showToast(msg)}
         />
       )}
     </div>

@@ -16,6 +16,7 @@ import { AppLauncher } from './components/AppLauncher';
 import { AuthGate } from './components/AuthGate';
 import { TopBar, NavTab } from './components/TopBar';
 import { AccountingModule } from './components/modules/AccountingModule';
+import { AiModule } from './components/modules/AiModule';
 import { AppointmentsModule } from './components/modules/AppointmentsModule';
 import { CalendarModule } from './components/modules/CalendarModule';
 import { ContactsModule } from './components/modules/ContactsModule';
@@ -25,6 +26,7 @@ import { DiscussModule } from './components/modules/DiscussModule';
 import { EcosystemModuleView } from './components/modules/EcosystemModuleView';
 import { HrModule } from './components/modules/HrModule';
 import { InventoryModule } from './components/modules/InventoryModule';
+import { KitchenModule } from './components/modules/KitchenModule';
 import { KnowledgeModule } from './components/modules/KnowledgeModule';
 import { MeetingRoomsModule } from './components/modules/MeetingRoomsModule';
 import { PosModule } from './components/modules/PosModule';
@@ -46,6 +48,7 @@ import {
 } from './firebase';
 import { ensureDefaultRolesSeeded, seedErpDemoData } from './services/erpSeed';
 import {
+  AiRecord,
   AppModuleTile,
   AppointmentAnswer,
   AppointmentBooking,
@@ -455,6 +458,29 @@ const MODULE_NAV_TABS: Record<string, { title: string; tabs: NavTab[] }> = {
       },
     ],
   },
+  kitchen: {
+    title: 'Màn hình nhà bếp',
+    tabs: [
+      { id: 'board', label: 'Bảng điều phối bếp' },
+      { id: 'displays', label: 'Hiển thị chuẩn bị' },
+      { id: 'stages', label: 'Giai đoạn chuẩn bị' },
+    ],
+  },
+  ai: {
+    title: 'AI',
+    tabs: [
+      { id: 'agents', label: 'Tư vấn viên' },
+      {
+        id: 'config_menu',
+        label: 'Cấu hình',
+        subItems: [
+          { id: 'skills', label: 'Skills' },
+          { id: 'tools', label: 'Tools' },
+          { id: 'prompts', label: 'Default Prompts' },
+        ],
+      },
+    ],
+  },
   accounting: {
     title: 'Kế toán',
     tabs: [
@@ -559,6 +585,7 @@ export default function App() {
   const [posOrders, setPosOrders] = useState<PosOrder[]>([]);
   const [posPayments, setPosPayments] = useState<PosPayment[]>([]);
   const [posConfigs, setPosConfigs] = useState<PosConfigItem[]>([]);
+  const [aiRecords, setAiRecords] = useState<AiRecord[]>([]);
 
   const [activeModule, setActiveModule] = useState<string>('home');
   const [activeTab, setActiveTab] = useState<string>('home');
@@ -1419,6 +1446,17 @@ export default function App() {
       )
     );
 
+    const aiRecQ = isAdmin
+      ? query(collection(db, 'aiRecords'), limit(150))
+      : query(collection(db, 'aiRecords'), where('scope', '==', 'company'), limit(150));
+    unsubs.push(
+      onSnapshot(
+        aiRecQ,
+        (snap) => setAiRecords(snap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<AiRecord, 'id'>) }))),
+        (err) => handleFirestoreError(err, OperationType.LIST, 'aiRecords')
+      )
+    );
+
     return () => {
       unsubs.forEach((u) => u());
     };
@@ -1775,6 +1813,28 @@ export default function App() {
           products={products}
           contacts={contacts}
           onNavigateModule={navigateToModule}
+        />
+      ) : activeModule === 'kitchen' ? (
+        <KitchenModule
+          activeTab={activeTab}
+          onSelectTab={setActiveTab}
+          uid={user.uid}
+          isAdmin={hasAdminAccess}
+          role={effectiveRole}
+          registers={posRegisters}
+          orders={posOrders}
+          configs={posConfigs}
+          onNavigateModule={navigateToModule}
+        />
+      ) : activeModule === 'ai' ? (
+        <AiModule
+          activeTab={activeTab}
+          onSelectTab={setActiveTab}
+          uid={user.uid}
+          userDisplayName={userProfile?.displayName || user.displayName || 'Tim'}
+          isAdmin={hasAdminAccess}
+          role={effectiveRole}
+          aiRecords={aiRecords}
         />
       ) : activeModule === 'accounting' ? (
         <AccountingModule

@@ -1104,6 +1104,30 @@ service cloud.firestore {
         data.updatedAt is timestamp;
     }
 
+    function isValidAiRecord(data) {
+      return data.keys().hasAll(['recordType', 'title', 'description', 'avatarKey', 'modelName', 'toolType', 'usageType', 'availableInMcp', 'readonlyTool', 'useInAi', 'agentName', 'taskLabel', 'systemPrompt', 'skills', 'scope', 'ownerId', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['recordType', 'title', 'description', 'avatarKey', 'modelName', 'toolType', 'usageType', 'availableInMcp', 'readonlyTool', 'useInAi', 'agentName', 'taskLabel', 'systemPrompt', 'skills', 'scope', 'ownerId', 'createdAt', 'updatedAt']) &&
+        data.recordType in ['agent', 'skill', 'tool', 'prompt'] &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 140 &&
+        data.description is string && data.description.size() <= 1000 &&
+        data.avatarKey is string && data.avatarKey.size() <= 40 &&
+        data.modelName is string && data.modelName.size() <= 80 &&
+        data.toolType is string && data.toolType.size() <= 80 &&
+        data.usageType is string && data.usageType.size() <= 80 &&
+        data.availableInMcp is bool &&
+        data.readonlyTool is bool &&
+        data.useInAi is bool &&
+        data.agentName is string && data.agentName.size() <= 120 &&
+        data.taskLabel is string && data.taskLabel.size() <= 200 &&
+        data.systemPrompt is string && data.systemPrompt.size() <= 2000 &&
+        data.skills is list && data.skills.size() <= 30 &&
+        (data.skills.size() == 0 || data.skills[0] is string) &&
+        data.scope == 'company' &&
+        isValidId(data.ownerId) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
     // 1. Admins Collection (only Super Admin can grant/revoke other admins)
     match /admins/{uid} {
       allow get: if isValidId(uid) && (isOwner(uid) || isAdmin());
@@ -2357,6 +2381,27 @@ service cloud.firestore {
           ((hasPerm('salesEdit') || existing().ownerId == request.auth.uid) && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'secondaryValue', 'tertiaryValue', 'color', 'numericValue', 'flagValue', 'linkedPos', 'notes', 'updatedAt']))
         );
       allow delete: if isValidId(configId) && isVerified() && (isAdmin() || hasPerm('salesDelete') || existing().ownerId == request.auth.uid);
+    }
+
+    // 58. AI Records (Agents, Skills, Tools, Prompts)
+    match /aiRecords/{recordId} {
+      allow get: if isValidId(recordId) && isVerified() && (isAdmin() || existing().scope == 'company' || existing().ownerId == request.auth.uid);
+      allow list: if isAdmin() || (isVerified() && resource.data.scope == 'company');
+      allow create: if isValidId(recordId) && isVerified() &&
+        isValidAiRecord(incoming()) &&
+        incoming().ownerId == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(recordId) && isVerified() &&
+        isValidAiRecord(incoming()) &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (
+          isAdmin() ||
+          (existing().ownerId == request.auth.uid && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'description', 'avatarKey', 'modelName', 'toolType', 'usageType', 'availableInMcp', 'readonlyTool', 'useInAi', 'agentName', 'taskLabel', 'systemPrompt', 'skills', 'updatedAt']))
+        );
+      allow delete: if isValidId(recordId) && isVerified() && (isAdmin() || existing().ownerId == request.auth.uid);
     }
   }
 }
