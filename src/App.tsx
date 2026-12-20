@@ -27,6 +27,8 @@ import { HrModule } from './components/modules/HrModule';
 import { InventoryModule } from './components/modules/InventoryModule';
 import { KnowledgeModule } from './components/modules/KnowledgeModule';
 import { MeetingRoomsModule } from './components/modules/MeetingRoomsModule';
+import { PosModule } from './components/modules/PosModule';
+import { RentalModule } from './components/modules/RentalModule';
 import { SalesModule } from './components/modules/SalesModule';
 import { SettingsRbacModule } from './components/modules/SettingsRbacModule';
 import { SubscriptionsModule } from './components/modules/SubscriptionsModule';
@@ -79,7 +81,14 @@ import {
   KnowledgeArticle,
   LeaveRequest,
   MeetingRoom,
+  PosConfigItem,
+  PosOrder,
+  PosPayment,
+  PosRegister,
+  PosSession,
   Product,
+  RentalCategory,
+  RentalOrder,
   RoleDefinition,
   RoomBooking,
   SalesAmazonOffer,
@@ -363,6 +372,89 @@ const MODULE_NAV_TABS: Record<string, { title: string; tabs: NavTab[] }> = {
       },
     ],
   },
+  rental: {
+    title: 'Cho thuê',
+    tabs: [
+      {
+        id: 'orders_menu',
+        label: 'Đơn hàng',
+        subItems: [
+          { id: 'orders', label: 'Đơn hàng' },
+          { id: 'customers', label: 'Khách hàng' },
+        ],
+      },
+      { id: 'schedule', label: 'Lịch trình' },
+      {
+        id: 'products_menu',
+        label: 'Sản phẩm',
+        subItems: [
+          { id: 'products', label: 'Sản phẩm' },
+          { id: 'categories', label: 'Categories' },
+        ],
+      },
+      { id: 'reporting', label: 'Báo cáo' },
+      {
+        id: 'config_menu',
+        label: 'Cấu hình',
+        subItems: [
+          { id: 'config_settings', label: 'Cài đặt' },
+          { id: 'config_templates', label: 'Mẫu báo giá' },
+        ],
+      },
+    ],
+  },
+  pos: {
+    title: 'POS',
+    tabs: [
+      { id: 'overview', label: 'Báo cáo tổng quan' },
+      {
+        id: 'orders_menu',
+        label: 'Đơn hàng',
+        subItems: [
+          { id: 'orders', label: 'Đơn hàng' },
+          { id: 'sessions', label: 'Phiên' },
+          { id: 'payments', label: 'Thanh toán' },
+          { id: 'prep_displays', label: 'Hiển thị chuẩn bị' },
+          { id: 'customers', label: 'Khách hàng' },
+        ],
+      },
+      {
+        id: 'products_menu',
+        label: 'Sản phẩm',
+        subItems: [
+          { id: 'products', label: 'Sản phẩm' },
+          { id: 'combos', label: 'Lựa chọn combo' },
+        ],
+      },
+      {
+        id: 'reporting_menu',
+        label: 'Báo cáo',
+        subItems: [
+          { id: 'report_orders', label: 'Đơn hàng' },
+          { id: 'report_sales_details', label: 'Chi tiết bán hàng' },
+          { id: 'report_session', label: 'Báo cáo phiên' },
+          { id: 'report_prep_time', label: 'Thời gian chuẩn bị' },
+        ],
+      },
+      {
+        id: 'config_menu',
+        label: 'Cấu hình',
+        subItems: [
+          { id: 'config_settings', label: 'Cài đặt' },
+          { id: 'config_payment_methods', label: 'Phương thức thanh toán' },
+          { id: 'config_presets', label: 'Cài đặt sẵn' },
+          { id: 'config_printers', label: 'Máy in' },
+          { id: 'config_coins', label: 'Tiền xu/tiền giấy' },
+          { id: 'config_floors', label: 'Sơ đồ tầng' },
+          { id: 'config_notes', label: 'Mô hình ghi chú' },
+          { id: 'config_prep_stages', label: 'Preparation Stages' },
+          { id: 'config_pos_categories', label: 'Danh mục sản phẩm PoS' },
+          { id: 'config_product_tags', label: 'Thẻ sản phẩm' },
+          { id: 'config_courses', label: 'Khóa học' },
+        ],
+      },
+    ],
+  },
   accounting: {
     title: 'Kế toán',
     tabs: [
@@ -460,6 +552,13 @@ export default function App() {
   const [subscriptions, setSubscriptions] = useState<Subscription[]>([]);
   const [subscriptionPlans, setSubscriptionPlans] = useState<SubscriptionPlan[]>([]);
   const [subscriptionCloseReasons, setSubscriptionCloseReasons] = useState<SubscriptionCloseReason[]>([]);
+  const [rentalOrders, setRentalOrders] = useState<RentalOrder[]>([]);
+  const [rentalCategories, setRentalCategories] = useState<RentalCategory[]>([]);
+  const [posRegisters, setPosRegisters] = useState<PosRegister[]>([]);
+  const [posSessions, setPosSessions] = useState<PosSession[]>([]);
+  const [posOrders, setPosOrders] = useState<PosOrder[]>([]);
+  const [posPayments, setPosPayments] = useState<PosPayment[]>([]);
+  const [posConfigs, setPosConfigs] = useState<PosConfigItem[]>([]);
 
   const [activeModule, setActiveModule] = useState<string>('home');
   const [activeTab, setActiveTab] = useState<string>('home');
@@ -1243,6 +1342,83 @@ export default function App() {
       )
     );
 
+    const rentalOrderQ = isAdmin
+      ? query(collection(db, 'rentalOrders'), limit(100))
+      : query(collection(db, 'rentalOrders'), where('scope', '==', 'company'), limit(100));
+    unsubs.push(
+      onSnapshot(
+        rentalOrderQ,
+        (snap) => setRentalOrders(snap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<RentalOrder, 'id'>) }))),
+        (err) => handleFirestoreError(err, OperationType.LIST, 'rentalOrders')
+      )
+    );
+
+    const rentalCatQ = isAdmin
+      ? query(collection(db, 'rentalCategories'), limit(50))
+      : query(collection(db, 'rentalCategories'), where('scope', '==', 'company'), limit(50));
+    unsubs.push(
+      onSnapshot(
+        rentalCatQ,
+        (snap) => setRentalCategories(snap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<RentalCategory, 'id'>) }))),
+        (err) => handleFirestoreError(err, OperationType.LIST, 'rentalCategories')
+      )
+    );
+
+    const posRegQ = isAdmin
+      ? query(collection(db, 'posRegisters'), limit(30))
+      : query(collection(db, 'posRegisters'), where('scope', '==', 'company'), limit(30));
+    unsubs.push(
+      onSnapshot(
+        posRegQ,
+        (snap) => setPosRegisters(snap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<PosRegister, 'id'>) }))),
+        (err) => handleFirestoreError(err, OperationType.LIST, 'posRegisters')
+      )
+    );
+
+    const posSesQ = isAdmin
+      ? query(collection(db, 'posSessions'), limit(50))
+      : query(collection(db, 'posSessions'), where('scope', '==', 'company'), limit(50));
+    unsubs.push(
+      onSnapshot(
+        posSesQ,
+        (snap) => setPosSessions(snap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<PosSession, 'id'>) }))),
+        (err) => handleFirestoreError(err, OperationType.LIST, 'posSessions')
+      )
+    );
+
+    const posOrderQ = isAdmin
+      ? query(collection(db, 'posOrders'), limit(100))
+      : query(collection(db, 'posOrders'), where('scope', '==', 'company'), limit(100));
+    unsubs.push(
+      onSnapshot(
+        posOrderQ,
+        (snap) => setPosOrders(snap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<PosOrder, 'id'>) }))),
+        (err) => handleFirestoreError(err, OperationType.LIST, 'posOrders')
+      )
+    );
+
+    const posPayQ = isAdmin
+      ? query(collection(db, 'posPayments'), limit(100))
+      : query(collection(db, 'posPayments'), where('scope', '==', 'company'), limit(100));
+    unsubs.push(
+      onSnapshot(
+        posPayQ,
+        (snap) => setPosPayments(snap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<PosPayment, 'id'>) }))),
+        (err) => handleFirestoreError(err, OperationType.LIST, 'posPayments')
+      )
+    );
+
+    const posCfgQ = isAdmin
+      ? query(collection(db, 'posConfigs'), limit(150))
+      : query(collection(db, 'posConfigs'), where('scope', '==', 'company'), limit(150));
+    unsubs.push(
+      onSnapshot(
+        posCfgQ,
+        (snap) => setPosConfigs(snap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<PosConfigItem, 'id'>) }))),
+        (err) => handleFirestoreError(err, OperationType.LIST, 'posConfigs')
+      )
+    );
+
     return () => {
       unsubs.forEach((u) => u());
     };
@@ -1566,6 +1742,38 @@ export default function App() {
           templates={salesQuotationTemplates}
           activityTypes={crmActivityTypes}
           activityPlans={crmActivityPlans}
+          onNavigateModule={navigateToModule}
+        />
+      ) : activeModule === 'rental' ? (
+        <RentalModule
+          activeTab={activeTab}
+          onSelectTab={setActiveTab}
+          uid={user.uid}
+          userDisplayName={userProfile?.displayName || user.displayName || 'Tim'}
+          isAdmin={hasAdminAccess}
+          role={effectiveRole}
+          rentalOrders={rentalOrders}
+          rentalCategories={rentalCategories}
+          products={products}
+          contacts={contacts}
+          templates={salesQuotationTemplates}
+          onNavigateModule={navigateToModule}
+        />
+      ) : activeModule === 'pos' ? (
+        <PosModule
+          activeTab={activeTab}
+          onSelectTab={setActiveTab}
+          uid={user.uid}
+          userDisplayName={userProfile?.displayName || user.displayName || 'Tim'}
+          isAdmin={hasAdminAccess}
+          role={effectiveRole}
+          registers={posRegisters}
+          sessions={posSessions}
+          orders={posOrders}
+          payments={posPayments}
+          configs={posConfigs}
+          products={products}
+          contacts={contacts}
           onNavigateModule={navigateToModule}
         />
       ) : activeModule === 'accounting' ? (

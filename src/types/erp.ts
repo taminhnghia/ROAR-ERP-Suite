@@ -881,6 +881,209 @@ export interface Subscription {
   updatedAt?: unknown;
 }
 
+export type RentalOrderStatus =
+  | 'draft'
+  | 'sent'
+  | 'reserved'
+  | 'picked_up'
+  | 'returned'
+  | 'cancelled';
+
+export type RentalInvoiceStatus =
+  | 'to_invoice'
+  | 'invoiced'
+  | 'upsell'
+  | 'nothing';
+
+export type RentalDurationUnit = 'hour' | 'day' | 'week' | 'month';
+
+export interface RentalCategory {
+  id: string;
+  name: string;
+  parentName: string;
+  description: string;
+  scope: 'company';
+  ownerId: string;
+  createdAt?: unknown;
+  updatedAt?: unknown;
+}
+
+export interface RentalOrder {
+  id: string;
+  orderNumber: string;
+  customerName: string;
+  customerEmail: string;
+  customerPhone: string;
+  salespersonName: string;
+  productId: string;
+  productName: string;
+  quantity: number;
+  pickupDate: string;
+  returnDate: string;
+  actualReturnDate: string;
+  durationUnit: RentalDurationUnit;
+  durationCount: number;
+  unitPrice: number;
+  depositAmount: number;
+  lateFee: number;
+  totalAmount: number;
+  status: RentalOrderStatus;
+  invoiceStatus: RentalInvoiceStatus;
+  templateName: string;
+  notes: string;
+  items: SalesOrderItem[];
+  scope: 'company';
+  ownerId: string;
+  createdAt?: unknown;
+  updatedAt?: unknown;
+}
+
+export type PosRegisterType =
+  | 'clothing'
+  | 'furniture'
+  | 'bakery'
+  | 'restaurant'
+  | 'bar'
+  | 'retail';
+
+export type PosSessionStatus = 'opening_control' | 'opened' | 'closed';
+
+export type PosOrderStatus = 'draft' | 'paid' | 'done' | 'invoiced' | 'cancelled';
+
+export type PosInvoiceStatus = 'not_invoiced' | 'invoiced';
+
+export type PosPrepStatus = 'waiting' | 'preparing' | 'ready' | 'served';
+
+export type PosConfigType =
+  | 'payment_method'
+  | 'preset'
+  | 'printer'
+  | 'coin'
+  | 'floor'
+  | 'note_model'
+  | 'prep_stage'
+  | 'category'
+  | 'product_tag'
+  | 'course'
+  | 'combo'
+  | 'prep_display';
+
+export interface PosRegister {
+  id: string;
+  name: string;
+  shopType: PosRegisterType;
+  description: string;
+  warehouse: string;
+  currency: string;
+  hasFloorPlan: boolean;
+  hasKitchenDisplay: boolean;
+  hasSelfOrder: boolean;
+  status: 'active' | 'inactive';
+  lastSessionId: string;
+  scope: 'company';
+  ownerId: string;
+  createdAt?: unknown;
+  updatedAt?: unknown;
+}
+
+export interface PosSession {
+  id: string;
+  sessionCode: string;
+  registerId: string;
+  registerName: string;
+  openedBy: string;
+  openedAt: string;
+  closedAt: string;
+  openingBalance: number;
+  closingBalance: number;
+  expectedBalance: number;
+  totalSales: number;
+  orderCount: number;
+  status: PosSessionStatus;
+  notes: string;
+  scope: 'company';
+  ownerId: string;
+  createdAt?: unknown;
+  updatedAt?: unknown;
+}
+
+export interface PosOrderItem {
+  productId: string;
+  productName: string;
+  category: string;
+  qty: number;
+  unitPrice: number;
+  discountPercent: number;
+  subtotal: number;
+  note: string;
+  course: string;
+}
+
+export interface PosOrder {
+  id: string;
+  orderNumber: string;
+  receiptNumber: string;
+  sessionId: string;
+  sessionCode: string;
+  registerId: string;
+  registerName: string;
+  orderDate: string;
+  customerName: string;
+  cashierName: string;
+  tableName: string;
+  presetLabel: string;
+  paymentMethod: string;
+  subtotalAmount: number;
+  discountAmount: number;
+  taxAmount: number;
+  tipAmount: number;
+  totalAmount: number;
+  amountPaid: number;
+  changeAmount: number;
+  status: PosOrderStatus;
+  invoiceStatus: PosInvoiceStatus;
+  prepStatus: PosPrepStatus;
+  prepTimeMinutes: number;
+  items: PosOrderItem[];
+  notes: string;
+  scope: 'company';
+  ownerId: string;
+  createdAt?: unknown;
+  updatedAt?: unknown;
+}
+
+export interface PosPayment {
+  id: string;
+  paymentDate: string;
+  paymentMethod: string;
+  orderId: string;
+  orderNumber: string;
+  sessionCode: string;
+  cashierName: string;
+  amount: number;
+  scope: 'company';
+  ownerId: string;
+  createdAt?: unknown;
+  updatedAt?: unknown;
+}
+
+export interface PosConfigItem {
+  id: string;
+  configType: PosConfigType;
+  name: string;
+  secondaryValue: string;
+  tertiaryValue: string;
+  color: string;
+  numericValue: number;
+  flagValue: boolean;
+  linkedPos: string;
+  notes: string;
+  scope: 'company';
+  ownerId: string;
+  createdAt?: unknown;
+  updatedAt?: unknown;
+}
+
 export interface AppModuleTile {
   id: string;
   label: string;

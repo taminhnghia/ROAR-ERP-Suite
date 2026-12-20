@@ -1015,6 +1015,179 @@
         "updatedAt": { "type": "string", "format": "date-time" }
       },
       "required": ["refNumber", "recordType", "parentSubscriptionId", "customerName", "customerEmail", "salespersonName", "planId", "planName", "billingInterval", "billingIntervalCount", "mrrAmount", "totalAmount", "nextInvoiceDate", "startDate", "endDate", "orderDate", "promisedDelivery", "activitySummary", "stage", "invoiceStatus", "mrrEventType", "closeReason", "templateName", "autoRenew", "notes", "items", "scope", "ownerId", "createdAt", "updatedAt"]
+    },
+    "RentalCategory": {
+      "title": "RentalCategory",
+      "description": "Product category classification for Rental catalog.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "parentName": { "type": "string", "maxLength": 120 },
+        "description": { "type": "string", "maxLength": 300 },
+        "scope": { "type": "string", "enum": ["company"] },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "parentName", "description", "scope", "ownerId", "createdAt", "updatedAt"]
+    },
+    "RentalOrder": {
+      "title": "RentalOrder",
+      "description": "Equipment/product rental order with pickup/return schedule, deposit, and billing status.",
+      "type": "object",
+      "properties": {
+        "orderNumber": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "customerName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "customerEmail": { "type": "string", "maxLength": 160 },
+        "customerPhone": { "type": "string", "maxLength": 30 },
+        "salespersonName": { "type": "string", "maxLength": 120 },
+        "productId": { "type": "string", "maxLength": 128 },
+        "productName": { "type": "string", "maxLength": 120 },
+        "quantity": { "type": "number" },
+        "pickupDate": { "type": "string", "maxLength": 20 },
+        "returnDate": { "type": "string", "maxLength": 20 },
+        "actualReturnDate": { "type": "string", "maxLength": 20 },
+        "durationUnit": { "type": "string", "enum": ["hour", "day", "week", "month"] },
+        "durationCount": { "type": "number" },
+        "unitPrice": { "type": "number" },
+        "depositAmount": { "type": "number" },
+        "lateFee": { "type": "number" },
+        "totalAmount": { "type": "number" },
+        "status": { "type": "string", "enum": ["draft", "sent", "reserved", "picked_up", "returned", "cancelled"] },
+        "invoiceStatus": { "type": "string", "enum": ["to_invoice", "invoiced", "upsell", "nothing"] },
+        "templateName": { "type": "string", "maxLength": 120 },
+        "notes": { "type": "string", "maxLength": 500 },
+        "items": { "type": "array" },
+        "scope": { "type": "string", "enum": ["company"] },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["orderNumber", "customerName", "customerEmail", "customerPhone", "salespersonName", "productId", "productName", "quantity", "pickupDate", "returnDate", "actualReturnDate", "durationUnit", "durationCount", "unitPrice", "depositAmount", "lateFee", "totalAmount", "status", "invoiceStatus", "templateName", "notes", "items", "scope", "ownerId", "createdAt", "updatedAt"]
+    },
+    "PosRegister": {
+      "title": "PosRegister",
+      "description": "A Point of Sale shop configuration and register terminal.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "shopType": { "type": "string", "enum": ["clothing", "furniture", "bakery", "restaurant", "bar", "retail"] },
+        "description": { "type": "string", "maxLength": 300 },
+        "warehouse": { "type": "string", "maxLength": 80 },
+        "currency": { "type": "string", "maxLength": 16 },
+        "hasFloorPlan": { "type": "boolean" },
+        "hasKitchenDisplay": { "type": "boolean" },
+        "hasSelfOrder": { "type": "boolean" },
+        "status": { "type": "string", "enum": ["active", "inactive"] },
+        "lastSessionId": { "type": "string", "maxLength": 128 },
+        "scope": { "type": "string", "enum": ["company"] },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "shopType", "description", "warehouse", "currency", "hasFloorPlan", "hasKitchenDisplay", "hasSelfOrder", "status", "lastSessionId", "scope", "ownerId", "createdAt", "updatedAt"]
+    },
+    "PosSession": {
+      "title": "PosSession",
+      "description": "A POS cash register opening/closing session.",
+      "type": "object",
+      "properties": {
+        "sessionCode": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "registerId": { "type": "string", "maxLength": 128 },
+        "registerName": { "type": "string", "maxLength": 120 },
+        "openedBy": { "type": "string", "maxLength": 120 },
+        "openedAt": { "type": "string", "maxLength": 40 },
+        "closedAt": { "type": "string", "maxLength": 40 },
+        "openingBalance": { "type": "number" },
+        "closingBalance": { "type": "number" },
+        "expectedBalance": { "type": "number" },
+        "totalSales": { "type": "number" },
+        "orderCount": { "type": "number" },
+        "status": { "type": "string", "enum": ["opening_control", "opened", "closed"] },
+        "notes": { "type": "string", "maxLength": 300 },
+        "scope": { "type": "string", "enum": ["company"] },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["sessionCode", "registerId", "registerName", "openedBy", "openedAt", "closedAt", "openingBalance", "closingBalance", "expectedBalance", "totalSales", "orderCount", "status", "notes", "scope", "ownerId", "createdAt", "updatedAt"]
+    },
+    "PosOrder": {
+      "title": "PosOrder",
+      "description": "A POS retail or F&B order with payment and kitchen preparation tracking.",
+      "type": "object",
+      "properties": {
+        "orderNumber": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "receiptNumber": { "type": "string", "maxLength": 40 },
+        "sessionId": { "type": "string", "maxLength": 128 },
+        "sessionCode": { "type": "string", "maxLength": 40 },
+        "registerId": { "type": "string", "maxLength": 128 },
+        "registerName": { "type": "string", "maxLength": 120 },
+        "orderDate": { "type": "string", "maxLength": 40 },
+        "customerName": { "type": "string", "maxLength": 120 },
+        "cashierName": { "type": "string", "maxLength": 120 },
+        "tableName": { "type": "string", "maxLength": 60 },
+        "presetLabel": { "type": "string", "maxLength": 60 },
+        "paymentMethod": { "type": "string", "maxLength": 60 },
+        "subtotalAmount": { "type": "number" },
+        "discountAmount": { "type": "number" },
+        "taxAmount": { "type": "number" },
+        "tipAmount": { "type": "number" },
+        "totalAmount": { "type": "number" },
+        "amountPaid": { "type": "number" },
+        "changeAmount": { "type": "number" },
+        "status": { "type": "string", "enum": ["draft", "paid", "done", "invoiced", "cancelled"] },
+        "invoiceStatus": { "type": "string", "enum": ["not_invoiced", "invoiced"] },
+        "prepStatus": { "type": "string", "enum": ["waiting", "preparing", "ready", "served"] },
+        "prepTimeMinutes": { "type": "number" },
+        "items": { "type": "array" },
+        "notes": { "type": "string", "maxLength": 500 },
+        "scope": { "type": "string", "enum": ["company"] },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["orderNumber", "receiptNumber", "sessionId", "sessionCode", "registerId", "registerName", "orderDate", "customerName", "cashierName", "tableName", "presetLabel", "paymentMethod", "subtotalAmount", "discountAmount", "taxAmount", "tipAmount", "totalAmount", "amountPaid", "changeAmount", "status", "invoiceStatus", "prepStatus", "prepTimeMinutes", "items", "notes", "scope", "ownerId", "createdAt", "updatedAt"]
+    },
+    "PosPayment": {
+      "title": "PosPayment",
+      "description": "A payment record linked to a POS order.",
+      "type": "object",
+      "properties": {
+        "paymentDate": { "type": "string", "maxLength": 40 },
+        "paymentMethod": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "orderId": { "type": "string", "maxLength": 128 },
+        "orderNumber": { "type": "string", "maxLength": 40 },
+        "sessionCode": { "type": "string", "maxLength": 40 },
+        "cashierName": { "type": "string", "maxLength": 120 },
+        "amount": { "type": "number" },
+        "scope": { "type": "string", "enum": ["company"] },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["paymentDate", "paymentMethod", "orderId", "orderNumber", "sessionCode", "cashierName", "amount", "scope", "ownerId", "createdAt", "updatedAt"]
+    },
+    "PosConfigItem": {
+      "title": "PosConfigItem",
+      "description": "Unified POS configuration item (payment method, preset, printer, coin, floor, note model, prep stage, category, tag, course, combo, prep display).",
+      "type": "object",
+      "properties": {
+        "configType": { "type": "string", "enum": ["payment_method", "preset", "printer", "coin", "floor", "note_model", "prep_stage", "category", "product_tag", "course", "combo", "prep_display"] },
+        "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "secondaryValue": { "type": "string", "maxLength": 160 },
+        "tertiaryValue": { "type": "string", "maxLength": 160 },
+        "color": { "type": "string", "maxLength": 24 },
+        "numericValue": { "type": "number" },
+        "flagValue": { "type": "boolean" },
+        "linkedPos": { "type": "string", "maxLength": 120 },
+        "notes": { "type": "string", "maxLength": 300 },
+        "scope": { "type": "string", "enum": ["company"] },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["configType", "name", "secondaryValue", "tertiaryValue", "color", "numericValue", "flagValue", "linkedPos", "notes", "scope", "ownerId", "createdAt", "updatedAt"]
     }
   },
   "firestore": {
@@ -1225,6 +1398,34 @@
     "/subscriptions/{subId}": {
       "schema": { "$ref": "#/entities/Subscription" },
       "description": "Recurring subscriptions, quotations, renewals, and upsell orders."
+    },
+    "/rentalCategories/{categoryId}": {
+      "schema": { "$ref": "#/entities/RentalCategory" },
+      "description": "Product categories used in the Rental module."
+    },
+    "/rentalOrders/{orderId}": {
+      "schema": { "$ref": "#/entities/RentalOrder" },
+      "description": "Rental orders tracking pickup/return dates, deposits, late fees, and billing."
+    },
+    "/posRegisters/{registerId}": {
+      "schema": { "$ref": "#/entities/PosRegister" },
+      "description": "POS shop registers and terminal configurations."
+    },
+    "/posSessions/{sessionId}": {
+      "schema": { "$ref": "#/entities/PosSession" },
+      "description": "POS cash register sessions."
+    },
+    "/posOrders/{orderId}": {
+      "schema": { "$ref": "#/entities/PosOrder" },
+      "description": "POS orders and preparation statuses."
+    },
+    "/posPayments/{paymentId}": {
+      "schema": { "$ref": "#/entities/PosPayment" },
+      "description": "POS payment records."
+    },
+    "/posConfigs/{configId}": {
+      "schema": { "$ref": "#/entities/PosConfigItem" },
+      "description": "POS configuration records (presets, payment methods, printers, coins, floors, notes, stages, categories, tags, courses, combos, prep displays)."
     }
   }
 }

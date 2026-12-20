@@ -15,10 +15,10 @@ export const ODOO_APP_TILES: AppModuleTile[] = [
   { id: 'sales', label: 'Bán hàng', implemented: true, requiredPerm: 'salesView', category: 'core', description: 'Quản lý báo giá, đơn bán hàng, giao hàng và xuất hóa đơn tích hợp.', iconKey: 'sales' },
   { id: 'overview', label: 'Báo cáo tổng quan', implemented: true, category: 'core', description: 'Bảng điều hành chỉ số doanh thu, tồn kho, công nợ và nhân sự.', iconKey: 'overview' },
   { id: 'subscriptions', label: 'Đăng ký', implemented: true, category: 'finance', description: 'Quản lý hợp đồng định kỳ, gia hạn, bán thêm, phân tích MRR và giữ chân khách hàng.', iconKey: 'subscriptions' },
-  { id: 'rental', label: 'Cho thuê', implemented: false, category: 'operations', description: 'Theo dõi hợp đồng cho thuê thiết bị và lịch thu hồi.', iconKey: 'rental' },
+  { id: 'rental', label: 'Cho thuê', implemented: true, category: 'operations', description: 'Theo dõi đơn cho thuê thiết bị, lịch trình giao/trả Gantt, danh mục và báo cáo phân tích.', iconKey: 'rental' },
 
   // Row 3
-  { id: 'pos', label: 'POS', implemented: false, category: 'core', description: 'Điểm bán lẻ tại quầy tích hợp xuất kho và thanh toán tức thì.', iconKey: 'pos' },
+  { id: 'pos', label: 'POS', implemented: true, category: 'core', description: 'Điểm bán lẻ & F&B tại quầy, quản lý phiên, thanh toán, màn hình bếp KDS và báo cáo phân tích.', iconKey: 'pos' },
   { id: 'ai', label: 'AI', implemented: false, category: 'productivity', description: 'Trợ lý phân tích dữ liệu và gợi ý tự động hóa quy trình.', iconKey: 'ai' },
   { id: 'kitchen', label: 'Màn hình nhà bếp', implemented: false, category: 'operations', description: 'Màn hình điều phối đơn chế biến theo thời gian thực.', iconKey: 'kitchen' },
   { id: 'accounting', label: 'Kế toán', implemented: true, requiredPerm: 'accountingView', category: 'finance', description: 'Hóa đơn bán/mua, bút toán nhật ký kép, công nợ và thanh toán.', iconKey: 'accounting' },

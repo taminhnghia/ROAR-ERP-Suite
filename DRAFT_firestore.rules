@@ -949,6 +949,161 @@ service cloud.firestore {
         data.updatedAt is timestamp;
     }
 
+    function isValidRentalCategory(data) {
+      return data.keys().hasAll(['name', 'parentName', 'description', 'scope', 'ownerId', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['name', 'parentName', 'description', 'scope', 'ownerId', 'createdAt', 'updatedAt']) &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 120 &&
+        data.parentName is string && data.parentName.size() <= 120 &&
+        data.description is string && data.description.size() <= 300 &&
+        data.scope == 'company' &&
+        isValidId(data.ownerId) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidRentalOrder(data) {
+      return data.keys().hasAll(['orderNumber', 'customerName', 'customerEmail', 'customerPhone', 'salespersonName', 'productId', 'productName', 'quantity', 'pickupDate', 'returnDate', 'actualReturnDate', 'durationUnit', 'durationCount', 'unitPrice', 'depositAmount', 'lateFee', 'totalAmount', 'status', 'invoiceStatus', 'templateName', 'notes', 'items', 'scope', 'ownerId', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['orderNumber', 'customerName', 'customerEmail', 'customerPhone', 'salespersonName', 'productId', 'productName', 'quantity', 'pickupDate', 'returnDate', 'actualReturnDate', 'durationUnit', 'durationCount', 'unitPrice', 'depositAmount', 'lateFee', 'totalAmount', 'status', 'invoiceStatus', 'templateName', 'notes', 'items', 'scope', 'ownerId', 'createdAt', 'updatedAt']) &&
+        data.orderNumber is string && data.orderNumber.size() >= 1 && data.orderNumber.size() <= 40 &&
+        data.customerName is string && data.customerName.size() >= 1 && data.customerName.size() <= 120 &&
+        data.customerEmail is string && data.customerEmail.size() <= 160 &&
+        data.customerPhone is string && data.customerPhone.size() <= 30 &&
+        data.salespersonName is string && data.salespersonName.size() <= 120 &&
+        data.productId is string && data.productId.size() <= 128 &&
+        (data.productId == '' || isValidId(data.productId)) &&
+        data.productName is string && data.productName.size() <= 120 &&
+        data.quantity is number && data.quantity >= 1 && data.quantity <= 100000 &&
+        data.pickupDate is string && data.pickupDate.size() <= 20 &&
+        data.returnDate is string && data.returnDate.size() <= 20 &&
+        data.actualReturnDate is string && data.actualReturnDate.size() <= 20 &&
+        data.durationUnit in ['hour', 'day', 'week', 'month'] &&
+        data.durationCount is number && data.durationCount >= 1 && data.durationCount <= 3650 &&
+        data.unitPrice is number && data.unitPrice >= 0 &&
+        data.depositAmount is number && data.depositAmount >= 0 &&
+        data.lateFee is number && data.lateFee >= 0 &&
+        data.totalAmount is number && data.totalAmount >= 0 &&
+        data.status in ['draft', 'sent', 'reserved', 'picked_up', 'returned', 'cancelled'] &&
+        data.invoiceStatus in ['to_invoice', 'invoiced', 'upsell', 'nothing'] &&
+        data.templateName is string && data.templateName.size() <= 120 &&
+        data.notes is string && data.notes.size() <= 500 &&
+        data.items is list && data.items.size() <= 20 &&
+        (data.items.size() == 0 || data.items[0] is map) &&
+        data.scope == 'company' &&
+        isValidId(data.ownerId) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidPosRegister(data) {
+      return data.keys().hasAll(['name', 'shopType', 'description', 'warehouse', 'currency', 'hasFloorPlan', 'hasKitchenDisplay', 'hasSelfOrder', 'status', 'lastSessionId', 'scope', 'ownerId', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['name', 'shopType', 'description', 'warehouse', 'currency', 'hasFloorPlan', 'hasKitchenDisplay', 'hasSelfOrder', 'status', 'lastSessionId', 'scope', 'ownerId', 'createdAt', 'updatedAt']) &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 120 &&
+        data.shopType in ['clothing', 'furniture', 'bakery', 'restaurant', 'bar', 'retail'] &&
+        data.description is string && data.description.size() <= 300 &&
+        data.warehouse is string && data.warehouse.size() <= 80 &&
+        data.currency is string && data.currency.size() <= 16 &&
+        data.hasFloorPlan is bool &&
+        data.hasKitchenDisplay is bool &&
+        data.hasSelfOrder is bool &&
+        data.status in ['active', 'inactive'] &&
+        data.lastSessionId is string && data.lastSessionId.size() <= 128 &&
+        data.scope == 'company' &&
+        isValidId(data.ownerId) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidPosSession(data) {
+      return data.keys().hasAll(['sessionCode', 'registerId', 'registerName', 'openedBy', 'openedAt', 'closedAt', 'openingBalance', 'closingBalance', 'expectedBalance', 'totalSales', 'orderCount', 'status', 'notes', 'scope', 'ownerId', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['sessionCode', 'registerId', 'registerName', 'openedBy', 'openedAt', 'closedAt', 'openingBalance', 'closingBalance', 'expectedBalance', 'totalSales', 'orderCount', 'status', 'notes', 'scope', 'ownerId', 'createdAt', 'updatedAt']) &&
+        data.sessionCode is string && data.sessionCode.size() >= 1 && data.sessionCode.size() <= 40 &&
+        data.registerId is string && data.registerId.size() <= 128 &&
+        data.registerName is string && data.registerName.size() <= 120 &&
+        data.openedBy is string && data.openedBy.size() <= 120 &&
+        data.openedAt is string && data.openedAt.size() <= 40 &&
+        data.closedAt is string && data.closedAt.size() <= 40 &&
+        data.openingBalance is number && data.openingBalance >= 0 &&
+        data.closingBalance is number && data.closingBalance >= 0 &&
+        data.expectedBalance is number && data.expectedBalance >= 0 &&
+        data.totalSales is number && data.totalSales >= 0 &&
+        data.orderCount is number && data.orderCount >= 0 &&
+        data.status in ['opening_control', 'opened', 'closed'] &&
+        data.notes is string && data.notes.size() <= 300 &&
+        data.scope == 'company' &&
+        isValidId(data.ownerId) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidPosOrder(data) {
+      return data.keys().hasAll(['orderNumber', 'receiptNumber', 'sessionId', 'sessionCode', 'registerId', 'registerName', 'orderDate', 'customerName', 'cashierName', 'tableName', 'presetLabel', 'paymentMethod', 'subtotalAmount', 'discountAmount', 'taxAmount', 'tipAmount', 'totalAmount', 'amountPaid', 'changeAmount', 'status', 'invoiceStatus', 'prepStatus', 'prepTimeMinutes', 'items', 'notes', 'scope', 'ownerId', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['orderNumber', 'receiptNumber', 'sessionId', 'sessionCode', 'registerId', 'registerName', 'orderDate', 'customerName', 'cashierName', 'tableName', 'presetLabel', 'paymentMethod', 'subtotalAmount', 'discountAmount', 'taxAmount', 'tipAmount', 'totalAmount', 'amountPaid', 'changeAmount', 'status', 'invoiceStatus', 'prepStatus', 'prepTimeMinutes', 'items', 'notes', 'scope', 'ownerId', 'createdAt', 'updatedAt']) &&
+        data.orderNumber is string && data.orderNumber.size() >= 1 && data.orderNumber.size() <= 40 &&
+        data.receiptNumber is string && data.receiptNumber.size() <= 40 &&
+        data.sessionId is string && data.sessionId.size() <= 128 &&
+        data.sessionCode is string && data.sessionCode.size() <= 40 &&
+        data.registerId is string && data.registerId.size() <= 128 &&
+        data.registerName is string && data.registerName.size() <= 120 &&
+        data.orderDate is string && data.orderDate.size() <= 40 &&
+        data.customerName is string && data.customerName.size() <= 120 &&
+        data.cashierName is string && data.cashierName.size() <= 120 &&
+        data.tableName is string && data.tableName.size() <= 60 &&
+        data.presetLabel is string && data.presetLabel.size() <= 60 &&
+        data.paymentMethod is string && data.paymentMethod.size() <= 60 &&
+        data.subtotalAmount is number && data.subtotalAmount >= 0 &&
+        data.discountAmount is number && data.discountAmount >= 0 &&
+        data.taxAmount is number && data.taxAmount >= 0 &&
+        data.tipAmount is number && data.tipAmount >= 0 &&
+        data.totalAmount is number && data.totalAmount >= 0 &&
+        data.amountPaid is number && data.amountPaid >= 0 &&
+        data.changeAmount is number && data.changeAmount >= 0 &&
+        data.status in ['draft', 'paid', 'done', 'invoiced', 'cancelled'] &&
+        data.invoiceStatus in ['not_invoiced', 'invoiced'] &&
+        data.prepStatus in ['waiting', 'preparing', 'ready', 'served'] &&
+        data.prepTimeMinutes is number && data.prepTimeMinutes >= 0 && data.prepTimeMinutes <= 1440 &&
+        data.items is list && data.items.size() <= 40 &&
+        (data.items.size() == 0 || data.items[0] is map) &&
+        data.notes is string && data.notes.size() <= 500 &&
+        data.scope == 'company' &&
+        isValidId(data.ownerId) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidPosPayment(data) {
+      return data.keys().hasAll(['paymentDate', 'paymentMethod', 'orderId', 'orderNumber', 'sessionCode', 'cashierName', 'amount', 'scope', 'ownerId', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['paymentDate', 'paymentMethod', 'orderId', 'orderNumber', 'sessionCode', 'cashierName', 'amount', 'scope', 'ownerId', 'createdAt', 'updatedAt']) &&
+        data.paymentDate is string && data.paymentDate.size() <= 40 &&
+        data.paymentMethod is string && data.paymentMethod.size() >= 1 && data.paymentMethod.size() <= 60 &&
+        data.orderId is string && data.orderId.size() <= 128 &&
+        data.orderNumber is string && data.orderNumber.size() <= 40 &&
+        data.sessionCode is string && data.sessionCode.size() <= 40 &&
+        data.cashierName is string && data.cashierName.size() <= 120 &&
+        data.amount is number && data.amount >= 0 &&
+        data.scope == 'company' &&
+        isValidId(data.ownerId) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidPosConfigItem(data) {
+      return data.keys().hasAll(['configType', 'name', 'secondaryValue', 'tertiaryValue', 'color', 'numericValue', 'flagValue', 'linkedPos', 'notes', 'scope', 'ownerId', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['configType', 'name', 'secondaryValue', 'tertiaryValue', 'color', 'numericValue', 'flagValue', 'linkedPos', 'notes', 'scope', 'ownerId', 'createdAt', 'updatedAt']) &&
+        data.configType in ['payment_method', 'preset', 'printer', 'coin', 'floor', 'note_model', 'prep_stage', 'category', 'product_tag', 'course', 'combo', 'prep_display'] &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 120 &&
+        data.secondaryValue is string && data.secondaryValue.size() <= 160 &&
+        data.tertiaryValue is string && data.tertiaryValue.size() <= 160 &&
+        data.color is string && data.color.size() <= 24 &&
+        data.numericValue is number && data.numericValue >= 0 &&
+        data.flagValue is bool &&
+        data.linkedPos is string && data.linkedPos.size() <= 120 &&
+        data.notes is string && data.notes.size() <= 300 &&
+        data.scope == 'company' &&
+        isValidId(data.ownerId) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
     // 1. Admins Collection (only Super Admin can grant/revoke other admins)
     match /admins/{uid} {
       allow get: if isValidId(uid) && (isOwner(uid) || isAdmin());
@@ -2056,6 +2211,152 @@ service cloud.firestore {
           ((hasPerm('salesEdit') || existing().ownerId == request.auth.uid) && incoming().diff(existing()).affectedKeys().hasOnly(['refNumber', 'recordType', 'parentSubscriptionId', 'customerName', 'customerEmail', 'salespersonName', 'planId', 'planName', 'billingInterval', 'billingIntervalCount', 'mrrAmount', 'totalAmount', 'nextInvoiceDate', 'startDate', 'endDate', 'orderDate', 'promisedDelivery', 'activitySummary', 'stage', 'invoiceStatus', 'mrrEventType', 'closeReason', 'templateName', 'autoRenew', 'notes', 'items', 'updatedAt']))
         );
       allow delete: if isValidId(subId) && isVerified() && (isAdmin() || hasPerm('salesDelete') || existing().ownerId == request.auth.uid);
+    }
+
+    // 51. Rental Categories
+    match /rentalCategories/{categoryId} {
+      allow get: if isValidId(categoryId) && isVerified() && (isAdmin() || existing().scope == 'company' || existing().ownerId == request.auth.uid);
+      allow list: if isAdmin() || (isVerified() && resource.data.scope == 'company');
+      allow create: if isValidId(categoryId) && isVerified() &&
+        isValidRentalCategory(incoming()) &&
+        incoming().ownerId == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        (isAdmin() || hasPerm('salesCreate') || hasPerm('salesEdit') || hasPerm('inventoryCreate'));
+      allow update: if isValidId(categoryId) && isVerified() &&
+        isValidRentalCategory(incoming()) &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (
+          isAdmin() ||
+          ((hasPerm('salesEdit') || hasPerm('inventoryEdit') || existing().ownerId == request.auth.uid) && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'parentName', 'description', 'updatedAt']))
+        );
+      allow delete: if isValidId(categoryId) && isVerified() && (isAdmin() || hasPerm('salesDelete') || hasPerm('inventoryDelete') || existing().ownerId == request.auth.uid);
+    }
+
+    // 52. Rental Orders
+    match /rentalOrders/{orderId} {
+      allow get: if isValidId(orderId) && isVerified() && (isAdmin() || existing().scope == 'company' || existing().ownerId == request.auth.uid);
+      allow list: if isAdmin() || (isVerified() && resource.data.scope == 'company');
+      allow create: if isValidId(orderId) && isVerified() &&
+        isValidRentalOrder(incoming()) &&
+        incoming().ownerId == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        (isAdmin() || hasPerm('salesCreate') || hasPerm('salesEdit'));
+      allow update: if isValidId(orderId) && isVerified() &&
+        isValidRentalOrder(incoming()) &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (
+          isAdmin() ||
+          ((hasPerm('salesEdit') || existing().ownerId == request.auth.uid) && incoming().diff(existing()).affectedKeys().hasOnly(['orderNumber', 'customerName', 'customerEmail', 'customerPhone', 'salespersonName', 'productId', 'productName', 'quantity', 'pickupDate', 'returnDate', 'actualReturnDate', 'durationUnit', 'durationCount', 'unitPrice', 'depositAmount', 'lateFee', 'totalAmount', 'status', 'invoiceStatus', 'templateName', 'notes', 'items', 'updatedAt']))
+        );
+      allow delete: if isValidId(orderId) && isVerified() && (isAdmin() || hasPerm('salesDelete') || existing().ownerId == request.auth.uid);
+    }
+
+    // 53. POS Registers
+    match /posRegisters/{registerId} {
+      allow get: if isValidId(registerId) && isVerified() && (isAdmin() || existing().scope == 'company' || existing().ownerId == request.auth.uid);
+      allow list: if isAdmin() || (isVerified() && resource.data.scope == 'company');
+      allow create: if isValidId(registerId) && isVerified() &&
+        isValidPosRegister(incoming()) &&
+        incoming().ownerId == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        (isAdmin() || hasPerm('salesCreate') || hasPerm('salesEdit'));
+      allow update: if isValidId(registerId) && isVerified() &&
+        isValidPosRegister(incoming()) &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (
+          isAdmin() ||
+          ((hasPerm('salesEdit') || existing().ownerId == request.auth.uid) && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'shopType', 'description', 'warehouse', 'currency', 'hasFloorPlan', 'hasKitchenDisplay', 'hasSelfOrder', 'status', 'lastSessionId', 'updatedAt']))
+        );
+      allow delete: if isValidId(registerId) && isVerified() && (isAdmin() || hasPerm('salesDelete') || existing().ownerId == request.auth.uid);
+    }
+
+    // 54. POS Sessions
+    match /posSessions/{sessionId} {
+      allow get: if isValidId(sessionId) && isVerified() && (isAdmin() || existing().scope == 'company' || existing().ownerId == request.auth.uid);
+      allow list: if isAdmin() || (isVerified() && resource.data.scope == 'company');
+      allow create: if isValidId(sessionId) && isVerified() &&
+        isValidPosSession(incoming()) &&
+        incoming().ownerId == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        (isAdmin() || hasPerm('salesCreate') || hasPerm('salesEdit'));
+      allow update: if isValidId(sessionId) && isVerified() &&
+        isValidPosSession(incoming()) &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (
+          isAdmin() ||
+          ((hasPerm('salesEdit') || existing().ownerId == request.auth.uid) && incoming().diff(existing()).affectedKeys().hasOnly(['closedAt', 'openingBalance', 'closingBalance', 'expectedBalance', 'totalSales', 'orderCount', 'status', 'notes', 'updatedAt']))
+        );
+      allow delete: if isValidId(sessionId) && isVerified() && (isAdmin() || hasPerm('salesDelete') || existing().ownerId == request.auth.uid);
+    }
+
+    // 55. POS Orders
+    match /posOrders/{orderId} {
+      allow get: if isValidId(orderId) && isVerified() && (isAdmin() || existing().scope == 'company' || existing().ownerId == request.auth.uid);
+      allow list: if isAdmin() || (isVerified() && resource.data.scope == 'company');
+      allow create: if isValidId(orderId) && isVerified() &&
+        isValidPosOrder(incoming()) &&
+        incoming().ownerId == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        (isAdmin() || hasPerm('salesCreate') || hasPerm('salesEdit'));
+      allow update: if isValidId(orderId) && isVerified() &&
+        isValidPosOrder(incoming()) &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (
+          isAdmin() ||
+          ((hasPerm('salesEdit') || existing().ownerId == request.auth.uid) && incoming().diff(existing()).affectedKeys().hasOnly(['customerName', 'tableName', 'presetLabel', 'paymentMethod', 'subtotalAmount', 'discountAmount', 'taxAmount', 'tipAmount', 'totalAmount', 'amountPaid', 'changeAmount', 'status', 'invoiceStatus', 'prepStatus', 'prepTimeMinutes', 'items', 'notes', 'updatedAt']))
+        );
+      allow delete: if isValidId(orderId) && isVerified() && (isAdmin() || hasPerm('salesDelete') || existing().ownerId == request.auth.uid);
+    }
+
+    // 56. POS Payments
+    match /posPayments/{paymentId} {
+      allow get: if isValidId(paymentId) && isVerified() && (isAdmin() || existing().scope == 'company' || existing().ownerId == request.auth.uid);
+      allow list: if isAdmin() || (isVerified() && resource.data.scope == 'company');
+      allow create: if isValidId(paymentId) && isVerified() &&
+        isValidPosPayment(incoming()) &&
+        incoming().ownerId == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        (isAdmin() || hasPerm('salesCreate') || hasPerm('salesEdit'));
+      allow update: if false;
+      allow delete: if isValidId(paymentId) && isVerified() && (isAdmin() || hasPerm('salesDelete') || existing().ownerId == request.auth.uid);
+    }
+
+    // 57. POS Configs
+    match /posConfigs/{configId} {
+      allow get: if isValidId(configId) && isVerified() && (isAdmin() || existing().scope == 'company' || existing().ownerId == request.auth.uid);
+      allow list: if isAdmin() || (isVerified() && resource.data.scope == 'company');
+      allow create: if isValidId(configId) && isVerified() &&
+        isValidPosConfigItem(incoming()) &&
+        incoming().ownerId == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        (isAdmin() || hasPerm('salesCreate') || hasPerm('salesEdit'));
+      allow update: if isValidId(configId) && isVerified() &&
+        isValidPosConfigItem(incoming()) &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (
+          isAdmin() ||
+          ((hasPerm('salesEdit') || existing().ownerId == request.auth.uid) && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'secondaryValue', 'tertiaryValue', 'color', 'numericValue', 'flagValue', 'linkedPos', 'notes', 'updatedAt']))
+        );
+      allow delete: if isValidId(configId) && isVerified() && (isAdmin() || hasPerm('salesDelete') || existing().ownerId == request.auth.uid);
     }
   }
 }
