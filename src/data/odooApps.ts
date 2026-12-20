@@ -14,7 +14,7 @@ export const ODOO_APP_TILES: AppModuleTile[] = [
   { id: 'crm', label: 'CRM', implemented: true, category: 'core', description: 'Quản lý cơ hội bán hàng, pipeline và chăm sóc khách hàng.', iconKey: 'crm' },
   { id: 'sales', label: 'Bán hàng', implemented: true, requiredPerm: 'salesView', category: 'core', description: 'Quản lý báo giá, đơn bán hàng, giao hàng và xuất hóa đơn tích hợp.', iconKey: 'sales' },
   { id: 'overview', label: 'Báo cáo tổng quan', implemented: true, category: 'core', description: 'Bảng điều hành chỉ số doanh thu, tồn kho, công nợ và nhân sự.', iconKey: 'overview' },
-  { id: 'subscriptions', label: 'Đăng ký', implemented: false, category: 'finance', description: 'Quản lý hợp đồng định kỳ và gia hạn gói dịch vụ.', iconKey: 'subscriptions' },
+  { id: 'subscriptions', label: 'Đăng ký', implemented: true, category: 'finance', description: 'Quản lý hợp đồng định kỳ, gia hạn, bán thêm, phân tích MRR và giữ chân khách hàng.', iconKey: 'subscriptions' },
   { id: 'rental', label: 'Cho thuê', implemented: false, category: 'operations', description: 'Theo dõi hợp đồng cho thuê thiết bị và lịch thu hồi.', iconKey: 'rental' },
 
   // Row 3

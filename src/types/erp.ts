@@ -795,6 +795,92 @@ export interface CrmActivityLog {
   createdAt?: unknown;
 }
 
+export type SubscriptionRecordType = 'subscription' | 'quotation' | 'upsell';
+
+export type SubscriptionStage =
+  | 'draft'
+  | 'sent'
+  | 'in_progress'
+  | 'paused'
+  | 'upsell'
+  | 'renewal'
+  | 'churned';
+
+export type SubscriptionInvoiceStatus =
+  | 'to_invoice'
+  | 'invoiced'
+  | 'nothing'
+  | 'upsell';
+
+export type SubscriptionMrrEventType =
+  | 'new'
+  | 'expansion'
+  | 'contraction'
+  | 'churn'
+  | 'reactivation';
+
+export interface SubscriptionPlan {
+  id: string;
+  name: string;
+  billingPeriodCount: number;
+  billingPeriodUnit: 'day' | 'week' | 'month' | 'year';
+  autoCloseDays: number;
+  portalRenew: boolean;
+  portalClose: boolean;
+  portalPause: boolean;
+  isActive: boolean;
+  scope: 'company';
+  ownerId: string;
+  createdAt?: unknown;
+  updatedAt?: unknown;
+}
+
+export interface SubscriptionCloseReason {
+  id: string;
+  name: string;
+  visibleOnPortal: boolean;
+  isActive: boolean;
+  sortOrder: number;
+  scope: 'company';
+  ownerId: string;
+  createdAt?: unknown;
+  updatedAt?: unknown;
+}
+
+export interface Subscription {
+  id: string;
+  refNumber: string;
+  recordType: SubscriptionRecordType;
+  parentSubscriptionId: string;
+  customerName: string;
+  customerEmail: string;
+  salespersonName: string;
+  planId: string;
+  planName: string;
+  billingInterval: 'month' | 'year';
+  billingIntervalCount: number;
+  mrrAmount: number;
+  totalAmount: number;
+  nextInvoiceDate: string;
+  startDate: string;
+  endDate: string;
+  orderDate: string;
+  promisedDelivery: string;
+  activitySummary: string;
+  stage: SubscriptionStage;
+  invoiceStatus: SubscriptionInvoiceStatus;
+  mrrEventType: SubscriptionMrrEventType;
+  closeReason: string;
+  templateName: string;
+  autoRenew: boolean;
+  notes: string;
+  items: SalesOrderItem[];
+  scope: 'company';
+  ownerId: string;
+  createdAt?: unknown;
+  updatedAt?: unknown;
+}
+
 export interface AppModuleTile {
   id: string;
   label: string;

@@ -941,6 +941,80 @@
         "updatedAt": { "type": "string", "format": "date-time" }
       },
       "required": ["providerType", "providerKey", "name", "status", "feeAmount", "apiKeyLabel", "notes", "scope", "ownerId", "createdAt", "updatedAt"]
+    },
+    "SubscriptionPlan": {
+      "title": "SubscriptionPlan",
+      "description": "Recurring billing plan definition for Subscriptions.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "billingPeriodCount": { "type": "number" },
+        "billingPeriodUnit": { "type": "string", "enum": ["day", "week", "month", "year"] },
+        "autoCloseDays": { "type": "number" },
+        "portalRenew": { "type": "boolean" },
+        "portalClose": { "type": "boolean" },
+        "portalPause": { "type": "boolean" },
+        "isActive": { "type": "boolean" },
+        "scope": { "type": "string", "enum": ["company"] },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "billingPeriodCount", "billingPeriodUnit", "autoCloseDays", "portalRenew", "portalClose", "portalPause", "isActive", "scope", "ownerId", "createdAt", "updatedAt"]
+    },
+    "SubscriptionCloseReason": {
+      "title": "SubscriptionCloseReason",
+      "description": "Subscription churn or cancellation reason preset.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "visibleOnPortal": { "type": "boolean" },
+        "isActive": { "type": "boolean" },
+        "sortOrder": { "type": "number" },
+        "scope": { "type": "string", "enum": ["company"] },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "visibleOnPortal", "isActive", "sortOrder", "scope", "ownerId", "createdAt", "updatedAt"]
+    },
+    "Subscription": {
+      "title": "Subscription",
+      "description": "Recurring subscription contract, quotation, renewal, or upsell order.",
+      "type": "object",
+      "properties": {
+        "refNumber": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "recordType": { "type": "string", "enum": ["subscription", "quotation", "upsell"] },
+        "parentSubscriptionId": { "type": "string", "maxLength": 128 },
+        "customerName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "customerEmail": { "type": "string", "maxLength": 160 },
+        "salespersonName": { "type": "string", "maxLength": 120 },
+        "planId": { "type": "string", "maxLength": 128 },
+        "planName": { "type": "string", "maxLength": 100 },
+        "billingInterval": { "type": "string", "enum": ["month", "year"] },
+        "billingIntervalCount": { "type": "number" },
+        "mrrAmount": { "type": "number" },
+        "totalAmount": { "type": "number" },
+        "nextInvoiceDate": { "type": "string", "maxLength": 20 },
+        "startDate": { "type": "string", "maxLength": 20 },
+        "endDate": { "type": "string", "maxLength": 20 },
+        "orderDate": { "type": "string", "maxLength": 20 },
+        "promisedDelivery": { "type": "string", "maxLength": 20 },
+        "activitySummary": { "type": "string", "maxLength": 200 },
+        "stage": { "type": "string", "enum": ["draft", "sent", "in_progress", "paused", "upsell", "renewal", "churned"] },
+        "invoiceStatus": { "type": "string", "enum": ["to_invoice", "invoiced", "nothing", "upsell"] },
+        "mrrEventType": { "type": "string", "enum": ["new", "expansion", "contraction", "churn", "reactivation"] },
+        "closeReason": { "type": "string", "maxLength": 160 },
+        "templateName": { "type": "string", "maxLength": 120 },
+        "autoRenew": { "type": "boolean" },
+        "notes": { "type": "string", "maxLength": 500 },
+        "items": { "type": "array" },
+        "scope": { "type": "string", "enum": ["company"] },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["refNumber", "recordType", "parentSubscriptionId", "customerName", "customerEmail", "salespersonName", "planId", "planName", "billingInterval", "billingIntervalCount", "mrrAmount", "totalAmount", "nextInvoiceDate", "startDate", "endDate", "orderDate", "promisedDelivery", "activitySummary", "stage", "invoiceStatus", "mrrEventType", "closeReason", "templateName", "autoRenew", "notes", "items", "scope", "ownerId", "createdAt", "updatedAt"]
     }
   },
   "firestore": {
@@ -1139,6 +1213,18 @@
     "/salesProviderConfigs/{cfgId}": {
       "schema": { "$ref": "#/entities/SalesProviderConfig" },
       "description": "Delivery and payment provider configuration overrides."
+    },
+    "/subscriptionPlans/{planId}": {
+      "schema": { "$ref": "#/entities/SubscriptionPlan" },
+      "description": "Recurring billing plan definitions for Subscriptions."
+    },
+    "/subscriptionCloseReasons/{reasonId}": {
+      "schema": { "$ref": "#/entities/SubscriptionCloseReason" },
+      "description": "Subscription churn and closing reason options."
+    },
+    "/subscriptions/{subId}": {
+      "schema": { "$ref": "#/entities/Subscription" },
+      "description": "Recurring subscriptions, quotations, renewals, and upsell orders."
     }
   }
 }

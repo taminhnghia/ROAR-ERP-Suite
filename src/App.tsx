@@ -29,6 +29,7 @@ import { KnowledgeModule } from './components/modules/KnowledgeModule';
 import { MeetingRoomsModule } from './components/modules/MeetingRoomsModule';
 import { SalesModule } from './components/modules/SalesModule';
 import { SettingsRbacModule } from './components/modules/SettingsRbacModule';
+import { SubscriptionsModule } from './components/modules/SubscriptionsModule';
 import { TodoModule } from './components/modules/TodoModule';
 import { DEFAULT_ROLES } from './data/defaultRoles';
 import { ODOO_APP_TILES } from './data/odooApps';
@@ -87,6 +88,9 @@ import {
   SalesProviderConfig,
   SalesQuotationTemplate,
   StockMove,
+  Subscription,
+  SubscriptionCloseReason,
+  SubscriptionPlan,
   TodoItem,
   UserAccount,
   WorkLocation,
@@ -316,6 +320,49 @@ const MODULE_NAV_TABS: Record<string, { title: string; tabs: NavTab[] }> = {
       },
     ],
   },
+  subscriptions: {
+    title: 'Đăng ký',
+    tabs: [
+      {
+        id: 'subscriptions_menu',
+        label: 'Đăng ký',
+        subItems: [
+          { id: 'subscriptions', label: 'Đăng ký' },
+          { id: 'quotations', label: 'Báo giá' },
+          { id: 'renewals', label: 'Cần gia hạn' },
+          { id: 'upsells', label: 'Đơn bán thêm' },
+          { id: 'customers', label: 'Khách hàng' },
+        ],
+      },
+      {
+        id: 'products_menu',
+        label: 'Sản phẩm',
+        subItems: [{ id: 'products', label: 'Sản phẩm' }],
+      },
+      {
+        id: 'reporting_menu',
+        label: 'Báo cáo',
+        subItems: [
+          { id: 'report_subscriptions', label: 'Đăng ký' },
+          { id: 'report_retention', label: 'Tỷ lệ giữ chân' },
+          { id: 'report_mrr_breakdown', label: 'Phân chia MRR' },
+          { id: 'report_mrr_timeline', label: 'Dòng thời gian MRR' },
+        ],
+      },
+      {
+        id: 'config_menu',
+        label: 'Cấu hình',
+        subItems: [
+          { id: 'config_settings', label: 'Cài đặt' },
+          { id: 'config_plans', label: 'Kế hoạch định kỳ' },
+          { id: 'config_templates', label: 'Mẫu báo giá' },
+          { id: 'config_close_reasons', label: 'Các lý do đóng' },
+          { id: 'config_activity_types', label: 'Loại hoạt động' },
+          { id: 'config_activity_plans', label: 'Kế hoạch hoạt động' },
+        ],
+      },
+    ],
+  },
   accounting: {
     title: 'Kế toán',
     tabs: [
@@ -410,6 +457,9 @@ export default function App() {
   const [salesAmazonOffers, setSalesAmazonOffers] = useState<SalesAmazonOffer[]>([]);
   const [salesQuotationTemplates, setSalesQuotationTemplates] = useState<SalesQuotationTemplate[]>([]);
   const [salesProviderConfigs, setSalesProviderConfigs] = useState<SalesProviderConfig[]>([]);
+  const [subscriptions, setSubscriptions] = useState<Subscription[]>([]);
+  const [subscriptionPlans, setSubscriptionPlans] = useState<SubscriptionPlan[]>([]);
+  const [subscriptionCloseReasons, setSubscriptionCloseReasons] = useState<SubscriptionCloseReason[]>([]);
 
   const [activeModule, setActiveModule] = useState<string>('home');
   const [activeTab, setActiveTab] = useState<string>('home');
@@ -1159,6 +1209,40 @@ export default function App() {
       );
     }
 
+    // Subscriptions, Plans, and Close Reasons
+    const subQ = isAdmin
+      ? query(collection(db, 'subscriptions'), limit(100))
+      : query(collection(db, 'subscriptions'), where('scope', '==', 'company'), limit(100));
+    unsubs.push(
+      onSnapshot(
+        subQ,
+        (snap) => setSubscriptions(snap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<Subscription, 'id'>) }))),
+        (err) => handleFirestoreError(err, OperationType.LIST, 'subscriptions')
+      )
+    );
+
+    const subPlanQ = isAdmin
+      ? query(collection(db, 'subscriptionPlans'), limit(50))
+      : query(collection(db, 'subscriptionPlans'), where('scope', '==', 'company'), limit(50));
+    unsubs.push(
+      onSnapshot(
+        subPlanQ,
+        (snap) => setSubscriptionPlans(snap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<SubscriptionPlan, 'id'>) }))),
+        (err) => handleFirestoreError(err, OperationType.LIST, 'subscriptionPlans')
+      )
+    );
+
+    const subReasonQ = isAdmin
+      ? query(collection(db, 'subscriptionCloseReasons'), limit(50))
+      : query(collection(db, 'subscriptionCloseReasons'), where('scope', '==', 'company'), limit(50));
+    unsubs.push(
+      onSnapshot(
+        subReasonQ,
+        (snap) => setSubscriptionCloseReasons(snap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<SubscriptionCloseReason, 'id'>) }))),
+        (err) => handleFirestoreError(err, OperationType.LIST, 'subscriptionCloseReasons')
+      )
+    );
+
     return () => {
       unsubs.forEach((u) => u());
     };
@@ -1464,6 +1548,24 @@ export default function App() {
           salesQuotationTemplates={salesQuotationTemplates}
           salesProviderConfigs={salesProviderConfigs}
           deepLink={deepLink?.module === 'sales' ? deepLink : null}
+          onNavigateModule={navigateToModule}
+        />
+      ) : activeModule === 'subscriptions' ? (
+        <SubscriptionsModule
+          activeTab={activeTab}
+          onSelectTab={setActiveTab}
+          uid={user.uid}
+          userDisplayName={userProfile?.displayName || user.displayName || 'Tim'}
+          isAdmin={hasAdminAccess}
+          role={effectiveRole}
+          subscriptions={subscriptions}
+          plans={subscriptionPlans}
+          closeReasons={subscriptionCloseReasons}
+          products={products}
+          contacts={contacts}
+          templates={salesQuotationTemplates}
+          activityTypes={crmActivityTypes}
+          activityPlans={crmActivityPlans}
           onNavigateModule={navigateToModule}
         />
       ) : activeModule === 'accounting' ? (
